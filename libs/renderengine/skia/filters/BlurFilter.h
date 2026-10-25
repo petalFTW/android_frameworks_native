@@ -53,12 +53,16 @@ public:
      * @param blurAlpha alpha value applied to the effectRegion when the blur is drawn
      * @param blurRect bounds of the blurredImage translated into canvas coordinates
      * @param blurredImage down-sampled blurred content that was produced by the generate() method
-     * @param input original unblurred input that is used to crossfade with the blurredImage
+      * @param input original backdrop used for crossfade and refraction, before drawing this layer
+      * @param refractionStrength inward rim displacement in region-local pixels (zero disables it)
+      * @param refractionBand width of the refracting rim in region-local pixels
      */
     void drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
                                 const uint32_t blurRadius, const float zoomScale,
                                 const float blurAlpha, const SkRect& blurRect,
-                                sk_sp<SkImage> blurredImage, sk_sp<SkImage> input);
+                                sk_sp<SkImage> blurredImage, sk_sp<SkImage> input,
+                                float refractionStrength = 0.f, float refractionBand = 0.f,
+                                float refractionChromatic = 0.f);
 
     float getMaxCrossFadeRadius() const;
 
@@ -69,6 +73,7 @@ private:
 
     // Optional blend used for crossfade only if mMaxCrossFadeRadius > 0
     const sk_sp<SkRuntimeEffect> mMixEffect;
+    const sk_sp<SkRuntimeEffect> mRefractionEffect;
 };
 
 } // namespace skia

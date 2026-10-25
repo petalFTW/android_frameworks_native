@@ -1631,6 +1631,59 @@ TEST_P(RenderEngineTest, drawLayers_fillSmallLayerAndBlurBackground_colorSource)
     fillSmallLayerAndBlurBackground<ColorSourceVariant>();
 }
 
+TEST_P(RenderEngineTest, drawLayers_refractBackdropBeforeForeground) {
+    if (!GetParam()->apiSupported()) GTEST_SKIP();
+    initializeRenderEngine();
+    if (!mRE->supportsBackgroundBlur()) GTEST_SKIP();
+
+    DisplaySettings settings;
+    settings.outputDataspace = ui::Dataspace::V0_SRGB_LINEAR;
+    settings.physicalDisplay = fullscreenRect();
+    settings.clip = fullscreenRect();
+
+    LayerSettings background;
+    background.sourceDataspace = ui::Dataspace::V0_SRGB_LINEAR;
+    background.geometry.boundaries = fullscreenRect().toFloatRect();
+    ColorSourceVariant::fillColor(background, 0.f, 1.f, 0.f, this);
+    background.alpha = 1.f;
+
+    LayerSettings stripe = background;
+    stripe.geometry.boundaries = FloatRect(0.f, 32.f, 128.f, 38.f);
+    ColorSourceVariant::fillColor(stripe, 1.f, 0.f, 0.f, this);
+
+    LayerSettings lens = background;
+    lens.alpha = 0.f;
+    lens.blurRegions = {BlurRegion{.blurRadius = 0,
+                                   .cornerRadiusTL = 8.f,
+                                   .cornerRadiusTR = 8.f,
+                                   .cornerRadiusBL = 8.f,
+                                   .cornerRadiusBR = 8.f,
+                                   .alpha = 1.f,
+                                   .left = 16, .top = 32, .right = 112, .bottom = 224,
+                                   .refractionStrength = 16.f,
+                                   .refractionBand = 12.f}};
+
+    LayerSettings foreground = stripe;
+    foreground.geometry.boundaries = FloatRect(60.f, 32.f, 68.f, 38.f);
+    ColorSourceVariant::fillColor(foreground, 0.f, 0.f, 1.f, this);
+
+    for (uint32_t radius : {0u, 30u}) {
+        lens.blurRegions[0].blurRadius = radius;
+        invokeDraw(settings, {background, stripe, lens, foreground});
+        // Top rim pulls green pixels from below the red stripe, with and without blur.
+        expectBufferColor(Rect(40, 33, 44, 34), 0, 255, 0, 255, 20);
+        // Outside the lens and foreground content remain undistorted.
+        expectBufferColor(Rect(4, 33, 8, 34), 255, 0, 0, 255, 0);
+        expectBufferColor(Rect(61, 33, 67, 37), 0, 0, 255, 255, 0);
+
+        lens.blurRegions[0].refractionStrength = 0.f;
+        lens.blurRegions[0].blurRadius = 0;
+        invokeDraw(settings, {background, stripe, lens, foreground});
+        expectBufferColor(Rect(40, 33, 44, 34), 255, 0, 0, 255, 0);
+        lens.blurRegions[0].refractionStrength = 16.f;
+    }
+}
+
 TEST_P(RenderEngineTest, drawLayers_overlayCorners_colorSource) {
     if (!GetParam()->apiSupported()) {
         GTEST_SKIP();

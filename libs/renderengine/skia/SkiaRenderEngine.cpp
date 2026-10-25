@@ -854,7 +854,9 @@ void SkiaRenderEngine::drawLayersInternal(
                 requiresCompositionLayer = true;
             }
             for (auto region : layer.blurRegions) {
-                if (region.blurRadius < mBlurFilter->getMaxCrossFadeRadius()) {
+                if (region.blurRadius == 0 ||
+                    region.blurRadius < mBlurFilter->getMaxCrossFadeRadius() ||
+                    region.refractionStrength > 0.f) {
                     requiresCompositionLayer = true;
                 }
             }
@@ -978,7 +980,9 @@ void SkiaRenderEngine::drawLayersInternal(
                         requiresCrossFadeWithBlurInput = true;
                     }
                     for (auto region : layer.blurRegions) {
-                        if (region.blurRadius < mBlurFilter->getMaxCrossFadeRadius()) {
+                        if (region.blurRadius == 0 ||
+                            region.blurRadius < mBlurFilter->getMaxCrossFadeRadius() ||
+                            region.refractionStrength > 0.f) {
                             requiresCrossFadeWithBlurInput = true;
                         }
                     }
@@ -1006,7 +1010,7 @@ void SkiaRenderEngine::drawLayersInternal(
 
                 canvas->concat(getSkM44(layer.blurRegionTransform).asM33());
                 for (auto region : layer.blurRegions) {
-                    if (cachedBlurs[region.blurRadius] == nullptr) {
+                    if (region.blurRadius > 0 && cachedBlurs[region.blurRadius] == nullptr) {
                         SFTRACE_NAME("BlurRegion");
                         cachedBlurs[region.blurRadius] =
                                 mBlurFilter->generate(context, region.blurRadius, blurInput,
@@ -1015,7 +1019,9 @@ void SkiaRenderEngine::drawLayersInternal(
 
                     mBlurFilter->drawBlurRegion(canvas, getBlurRRect(region), region.blurRadius,
                                                 1.0f, region.alpha, blurRect,
-                                                cachedBlurs[region.blurRadius], blurInput);
+                                                cachedBlurs[region.blurRadius], blurInput,
+                                                region.refractionStrength, region.refractionBand,
+                                                region.refractionChromatic);
                 }
             }
         }

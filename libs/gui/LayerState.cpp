@@ -203,6 +203,9 @@ status_t layer_state_t::write(Parcel& output) const
         SAFE_PARCEL(output.writeInt32, region.top);
         SAFE_PARCEL(output.writeInt32, region.right);
         SAFE_PARCEL(output.writeInt32, region.bottom);
+        SAFE_PARCEL(output.writeFloat, region.refractionStrength);
+        SAFE_PARCEL(output.writeFloat, region.refractionBand);
+        SAFE_PARCEL(output.writeFloat, region.refractionChromatic);
     }
 
     SAFE_PARCEL(output.write, stretchEffect);
@@ -364,6 +367,9 @@ status_t layer_state_t::read(const Parcel& input)
         SAFE_PARCEL(input.readInt32, &region.top);
         SAFE_PARCEL(input.readInt32, &region.right);
         SAFE_PARCEL(input.readInt32, &region.bottom);
+        SAFE_PARCEL(input.readFloat, &region.refractionStrength);
+        SAFE_PARCEL(input.readFloat, &region.refractionBand);
+        SAFE_PARCEL(input.readFloat, &region.refractionChromatic);
         blurRegions.push_back(region);
     }
 

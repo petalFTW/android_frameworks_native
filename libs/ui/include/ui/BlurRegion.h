@@ -35,13 +35,20 @@ struct BlurRegion {
     int top;
     int right;
     int bottom;
+    // Optional backdrop lens, in region-local pixels. Ordinary blur callers leave these zero.
+    float refractionStrength = 0.f;
+    float refractionBand = 0.f;
+    // Chromatic split at the refracting rim, in region-local pixels.
+    float refractionChromatic = 0.f;
 
     inline bool operator==(const BlurRegion& other) const {
         return blurRadius == other.blurRadius && cornerRadiusTL == other.cornerRadiusTL &&
                 cornerRadiusTR == other.cornerRadiusTR && cornerRadiusBL == other.cornerRadiusBL &&
                 cornerRadiusBR == other.cornerRadiusBR && alpha == other.alpha &&
                 left == other.left && top == other.top && right == other.right &&
-                bottom == other.bottom;
+                bottom == other.bottom && refractionStrength == other.refractionStrength &&
+                refractionBand == other.refractionBand &&
+                refractionChromatic == other.refractionChromatic;
     }
 
     inline bool operator!=(const BlurRegion& other) const { return !(*this == other); }
@@ -59,6 +66,9 @@ static inline void PrintTo(const BlurRegion& blurRegion, ::std::ostream* os) {
     *os << "\n    .top = " << blurRegion.top;
     *os << "\n    .right = " << blurRegion.right;
     *os << "\n    .bottom = " << blurRegion.bottom;
+    *os << "\n    .refractionStrength = " << blurRegion.refractionStrength;
+    *os << "\n    .refractionBand = " << blurRegion.refractionBand;
+    *os << "\n    .refractionChromatic = " << blurRegion.refractionChromatic;
     *os << "\n}";
 }
 
@@ -79,7 +89,9 @@ struct hash<android::BlurRegion> {
     size_t operator()(const android::BlurRegion& region) const {
         return android::hashCombine(region.blurRadius, region.cornerRadiusTL, region.cornerRadiusTR,
                                     region.cornerRadiusBL, region.cornerRadiusBR, region.alpha,
-                                    region.left, region.top, region.right, region.bottom);
+                                    region.left, region.top, region.right, region.bottom,
+                                    region.refractionStrength, region.refractionBand,
+                                    region.refractionChromatic);
     }
 };
 } // namespace std
