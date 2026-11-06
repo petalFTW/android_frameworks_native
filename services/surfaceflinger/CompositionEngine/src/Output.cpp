@@ -26,6 +26,7 @@
 #include <compositionengine/RenderSurface.h>
 #include <compositionengine/UdfpsExtension.h>
 #include <compositionengine/impl/HwcAsyncWorker.h>
+#include <compositionengine/impl/BlurRequestBudget.h>
 #include <compositionengine/impl/Output.h>
 #include <compositionengine/impl/OutputCompositionState.h>
 #include <compositionengine/impl/OutputLayer.h>
@@ -784,9 +785,9 @@ void Output::ensureOutputLayerIfVisible(sp<compositionengine::LayerFE>& layerFE,
     auto outputLayer = ensureOutputLayer(prevOutputLayerIndex, layerFE);
 
     coverage.aboveBlurRequests += static_cast<int32_t>(layerFEState->backgroundBlurRadius > 0);
-    // Each blur region can contain a separate blur radius so we need to count each region
-    // as a separate request.
-    coverage.aboveBlurRequests += static_cast<int32_t>(layerFEState->blurRegions.size());
+    const Rect viewport = getState().displaySpace.getBoundsAsRect();
+    coverage.aboveBlurRequests += countBlurRegionRequests(layerFEState->blurRegions,
+                                                         viewport.width(), viewport.height());
 
     // Store the layer coverage information into the layer state as some of it
     // is useful later.
